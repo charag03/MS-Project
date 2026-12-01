@@ -1,0 +1,87 @@
+import numpy as np
+import preprocess
+import time
+import math
+
+def build_P1(df) -> np.ndarray: 
+    return df[["trip_duration", "passenger_count"]].to_numpy(dtype=np.float64)
+
+def dist_from_line(p1, p2, p):
+    return (p[1] - p1[1])*(p2[0] - p1[0]) - (p2[1] - p1[1])*(p[0] - p1[0])
+
+def find_hull(points, p1, p2):
+    if not points:
+        return []
+    farthest_point = None
+    max_dist = 0.0
+    max_projection = -float("inf")
+
+    for point in points:
+        dist = abs(dist_from_line(p1, p2, point))
+        if dist == 0:
+            continue
+        if dist > max_dist:
+            max_dist = dist
+            farthest_point = point
+        elif dist == max_dist: #in case of a tie on the distance, take the point farther along the line p1->p2
+            projection = (point[0] - p1[0])*(p2[0] - p1[0]) + (point[1] - p1[1])*(p2[1] - p1[1])
+            if projection > max_projection:
+                max_projection = projection
+                farthest_point = point
+
+    if farthest_point is None:
+        return []
+
+    hull = [farthest_point]
+    points_above_p1_fp = []
+    for point in points:
+        if dist_from_line(p1, farthest_point, point) > 0:
+            points_above_p1_fp.append(point)
+    
+    points_above_fp_p2 = []
+    for point in points:
+        if dist_from_line(farthest_point, p2, point) > 0:
+            points_above_fp_p2.append(point)
+
+    hull_left = find_hull(points_above_p1_fp, p1, farthest_point)
+    hull_right = find_hull(points_above_fp_p2, farthest_point, p2)
+
+    return hull_left + hull + hull_right
+
+
+def quickhull(points):
+    if len(points) < 3:
+        return []
+    
+    extremes = points[np.lexsort((points[:,1], points[:,0]))]  #sort the points by x, y ascending
+    a = extremes[0]
+    b = extremes[-1]
+
+    points_above = []
+    points_below = []
+
+    for point in points:
+        if np.array_equal(point, a) or np.array_equal(point, b):
+            continue
+        side = dist_from_line(a, b, point)
+        if side > 0:
+            points_above.append(point)
+        elif side < 0:
+            points_below.append(point)
+
+    hull_above = find_hull(points_above, a, b)
+    hull_below = find_hull(points_below, b, a)
+
+    return [a] + hull_above + [b] + hull_below
+
+def test_quickhull(points):
+    t0 = time.perf_counter()
+    hull = quickhull(points)
+    t1 = time.perf_counter()
+    return hull, t1 -t0
+
+if __name__ == "__main__":
+    P1 = build_P1(preprocess.df)
+    for n in [10000, 50000, 100000, 500000, len(P1)]:
+                hull, dt = test_quickhull(P1[:n])
+                print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
