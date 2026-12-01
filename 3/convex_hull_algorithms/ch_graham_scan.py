@@ -10,9 +10,6 @@ def build_P1(df) -> np.ndarray:
 def orientation(p0, p1, p2):
     return (p0[0]*(p1[1]-p2[1])) + (p1[0]*(p2[1]-p0[1])) + (p2[0]*(p0[1]-p1[1])) #returns positive if the orientation of (p0, p1, p2) is counter-clockwise, negative if clockwise and 0 if collinear
 
-def distSq(a, b):
-    return (a[0] - b[0])**2 + (a[1] - b[1])**2
-
 def graham_scan(pts):
     n = len(pts) 
     if n < 3:
@@ -22,14 +19,9 @@ def graham_scan(pts):
     
     p0 = min(points, key=lambda p: (p[1], p[0]))  #p0 is the (leftmost) point with the lowest y-coordinate
 
+    p0x, p0y = p0
     #sort the points by ascending polar angle with p0
-    def compare(p1, p2):
-        o = orientation(p0, p1, p2)
-        if o == 0:
-            return distSq(p0, p1) - distSq(p0, p2) #if several points have the same polar angle, keep the farthest point
-        return -o #"-" to get the ascending order
-
-    points_sorted = sorted(points, key=cmp_to_key(compare))
+    points_sorted = sorted(points, key = lambda p: (math.atan2(p[1] - p0y, p[0] - p0x), (p[0] - p0x)**2 + (p[1] -p0y)** 2),)
 
     stack = [points_sorted[0], points_sorted[1]]
     for i in range(2, n):
