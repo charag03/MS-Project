@@ -11,10 +11,11 @@ def cross(a, b, c):
 def distSq(a, b):
     return (a[0]-b[0])**2 + (a[1]-b[1])**2
 
-def jarvis_march(points):
-    n = len(points)
-    if n < 3:
+def jarvis_march(pts):
+    if len(pts) < 3:
         return []
+    
+    points = list(map(tuple, pts))
 
     #find the leftmost point
     start = 0

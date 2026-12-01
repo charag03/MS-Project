@@ -10,19 +10,26 @@ def build_P1(df) -> np.ndarray:
 def orientation(p0, p1, p2):
     return (p0[0]*(p1[1]-p2[1])) + (p1[0]*(p2[1]-p0[1])) + (p2[0]*(p0[1]-p1[1])) #returns positive if the orientation of (p0, p1, p2) is counter-clockwise, negative if clockwise and 0 if collinear
 
-def graham_scan(points):
-    n = len(points)
+def distSq(a, b):
+    return (a[0] - b[0])**2 + (a[1] - b[1])**2
+
+def graham_scan(pts):
+    n = len(pts) 
     if n < 3:
         return []
     
-    p0 = points[np.lexsort((points[:,0], points[:,1]))][0]  #p0 is the (leftmost) point with the lowest y-coordinate
+    points = list(map(tuple, pts))
+    
+    p0 = min(points, key=lambda p: (p[1], p[0]))  #p0 is the (leftmost) point with the lowest y-coordinate
 
     #sort the points by ascending polar angle with p0
-    rel = points - p0 #get the coordinates of each point's position relative to p0
-    angles = np.arctan2(rel[:,1], rel[:,0])
-    dist_sq = rel[:,0]**2 + rel[:,1]**2
-    order = np.lexsort((dist_sq, angles))
-    points_sorted = points[order]
+    def compare(p1, p2):
+        o = orientation(p0, p1, p2)
+        if o == 0:
+            return distSq(p0, p1) - distSq(p0, p2) #if several points have the same polar angle, keep the farthest point
+        return -o #"-" to get the ascending order
+
+    points_sorted = sorted(points, key=cmp_to_key(compare))
 
     stack = [points_sorted[0], points_sorted[1]]
     for i in range(2, n):

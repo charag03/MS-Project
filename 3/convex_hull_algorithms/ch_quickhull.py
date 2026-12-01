@@ -49,13 +49,14 @@ def find_hull(points, p1, p2):
     return hull_left + hull + hull_right
 
 
-def quickhull(points):
-    if len(points) < 3:
+def quickhull(pts):
+    if len(pts) < 3:
         return []
     
-    extremes = points[np.lexsort((points[:,1], points[:,0]))]  #sort the points by x, y ascending
-    a = extremes[0]
-    b = extremes[-1]
+    points = list(map(tuple, pts))
+    
+    a = min(points)
+    b = max(points)
 
     points_above = []
     points_below = []
