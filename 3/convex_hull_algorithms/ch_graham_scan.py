@@ -43,7 +43,7 @@ def test_graham_scan(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-
-    for n in [10000, 50000, 100000, 500000, len(P1)]:
-            hull, dt = test_graham_scan(P1[:n])
+    P1_distinct = sorted(set(map(tuple, P1)))
+    for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
+            hull, dt = test_graham_scan(P1_distinct[:n])
             print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")

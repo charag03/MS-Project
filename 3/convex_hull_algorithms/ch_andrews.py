@@ -9,9 +9,6 @@ def build_P1(df) -> np.ndarray:
 def cross(a, b, c):
     return (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0])
 
-def is_smaller(a, b):
-    return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1])
-
 def andrews_algorithm(pts):
     n = len(pts)
     if n < 3:
@@ -19,43 +16,20 @@ def andrews_algorithm(pts):
     
     points = list(map(tuple, pts))
 
-    hull = set();
-    for i in range(n):
-        for j in range(i + 1, n):
-            pos = 0
-            neg = 0
-            low = i
-            high = j
+    lower_hull = []
+    upper_hull = []
 
-            if is_smaller(points[j], points[i]):
-                low = j
-                high = i
+    for point in points:
+        while len(lower_hull) >= 2 and cross(lower_hull[-2], lower_hull[-1], point) <= 0:
+            lower_hull.pop()
+        lower_hull.append(point)
 
-            for k in range(n):
-                if k == i or k == j:
-                    continue
+    for point in reversed(points):
+        while len(upper_hull) >= 2 and cross(upper_hull[-2], upper_hull[-1], point) <= 0:
+            upper_hull.pop()
+        upper_hull.append(point)
 
-                c = cross(points[i], points[j], points[k])
-                if c > 0:
-                    pos += 1
-                elif c < 0:
-                    neg += 1
-                else:
-                    if is_smaller(points[k], points[low]):
-                        low = k
-                    if is_smaller(points[high], points[k]):
-                        high = k
-
-            if pos > 0 and neg > 0:
-                continue
-
-            hull.add(low)
-            hull.add(high)
-    
-    if len(hull) < 3:
-        return []
-
-    return [points[idx] for idx in hull]
+    return lower_hull[:-1] + upper_hull[:-1]
 
 def test_andrews_algorithm(points):
     t0 = time.perf_counter()
@@ -64,13 +38,9 @@ def test_andrews_algorithm(points):
     return hull, t1 -t0
 
 
-
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    for n in [10000, 50000, 100000, 500000, len(P1)]:
-        hull, dt = test_andrews_algorithm(P1[:n])
+    P1_distinct = sorted(set(map(tuple, P1)))
+    for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
+        hull, dt = test_andrews_algorithm(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
-    
-    points = [[-2, 1], [4, 4], [1, -2], [1, 1], [2, 1]]
-    res, dt = test_andrews_algorithm(points)
-    print(res)

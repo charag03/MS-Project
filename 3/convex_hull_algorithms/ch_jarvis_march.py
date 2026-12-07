@@ -56,6 +56,7 @@ if __name__ == "__main__":
     #hull, dt = test_jarvis_march(P1)
     #print(f"number of points ={n:8d} \nnumber of ch points ={len(hull):3d} \ntime ={dt:10.3f}s")
 
-    for n in [10000, 50000, 100000, 500000, len(P1)]:
-        hull, dt = test_jarvis_march(P1[:n])
+    P1_distinct = sorted(set(map(tuple, P1)))
+    for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
+        hull, dt = test_jarvis_march(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*h) = {dt/(n*len(hull)):.3e}")

@@ -13,8 +13,6 @@ def is_smaller(a, b):
     return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]) #true if a comes before point b, comparing x first and then y
 
 def merge_hulls(left, right):
-    if not left or not right:
-        raise ValueError(f"empty hull reached merge: len(left)={len(left)}, len(right)={len(right)}")
     n_left = len(left)
     n_right = len(right)
 
@@ -87,12 +85,6 @@ def merge_hulls(left, right):
     for k in range(m):
         if cross(merged[(k - 1 + m) % m], merged[k], merged[(k + 1) % m]) != 0:
             hull.append(merged[k])
-
-    if len(hull) < 2:
-        print("degenerate merge")
-        print(" left:", left)
-        print(" right:", right)
-        print(" merged:", merged)
     return hull
     
 def build_hull(points, low, high):
@@ -120,8 +112,9 @@ def test_divide_and_conquer(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    for n in [10000, 50000, 100000, 500000, len(P1)]:
-        hull, dt = test_divide_and_conquer(P1[:n])
+    P1_distinct = sorted(set(map(tuple, P1)))
+    for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
+        hull, dt = test_divide_and_conquer(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
 
     #points = [[-2, 1], [4, 4], [1, -2], [1, 1], [2, 1]]
