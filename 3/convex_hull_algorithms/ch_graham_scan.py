@@ -10,12 +10,10 @@ def build_P1(df) -> np.ndarray:
 def orientation(p0, p1, p2):
     return (p0[0]*(p1[1]-p2[1])) + (p1[0]*(p2[1]-p0[1])) + (p2[0]*(p0[1]-p1[1])) #returns positive if the orientation of (p0, p1, p2) is counter-clockwise, negative if clockwise and 0 if collinear
 
-def graham_scan(pts):
-    n = len(pts) 
+def graham_scan(points):
+    n = len(points) 
     if n < 3:
         return []
-    
-    points = list(map(tuple, pts))
     
     p0 = min(points, key=lambda p: (p[1], p[0]))  #p0 is the (leftmost) point with the lowest y-coordinate
 
@@ -43,7 +41,7 @@ def test_graham_scan(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    P1_distinct = sorted(set(map(tuple, P1)))
+    P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
             hull, dt = test_graham_scan(P1_distinct[:n])
             print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")

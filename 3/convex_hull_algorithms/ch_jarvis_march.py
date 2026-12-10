@@ -11,11 +11,9 @@ def cross(a, b, c):
 def distSq(a, b):
     return (a[0]-b[0])**2 + (a[1]-b[1])**2
 
-def jarvis_march(pts):
-    if len(pts) < 3:
+def jarvis_march(points):
+    if len(points) < 3:
         return []
-    
-    points = list(map(tuple, pts))
 
     #find the leftmost point
     start = 0
@@ -56,7 +54,7 @@ if __name__ == "__main__":
     #hull, dt = test_jarvis_march(P1)
     #print(f"number of points ={n:8d} \nnumber of ch points ={len(hull):3d} \ntime ={dt:10.3f}s")
 
-    P1_distinct = sorted(set(map(tuple, P1)))
+    P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
         hull, dt = test_jarvis_march(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*h) = {dt/(n*len(hull)):.3e}")

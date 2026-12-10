@@ -94,11 +94,11 @@ def build_hull(points, low, high):
     mid = (low + high) // 2
     return merge_hulls(build_hull(points, low, mid), build_hull(points, mid, high))
 
-def divide_and_conquer(pts):
-    n = len(pts)
+def divide_and_conquer(points):
+    n = len(points)
     if n < 3:
         return []
-    points = sorted(list(map(tuple, pts)))
+    points = sorted(points)
     hull = build_hull(points, 0, n)
     if len(hull) < 3:
         return []
@@ -112,11 +112,7 @@ def test_divide_and_conquer(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    P1_distinct = sorted(set(map(tuple, P1)))
+    P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
         hull, dt = test_divide_and_conquer(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
-
-    #points = [[-2, 1], [4, 4], [1, -2], [1, 1], [2, 1]]
-    #hull, dt = test_divide_and_conquer(points)
-    #print(hull)

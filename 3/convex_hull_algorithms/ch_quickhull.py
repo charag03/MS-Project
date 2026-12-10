@@ -49,11 +49,9 @@ def find_hull(points, p1, p2):
     return hull_left + hull + hull_right
 
 
-def quickhull(pts):
-    if len(pts) < 3:
+def quickhull(points):
+    if len(points) < 3:
         return []
-    
-    points = list(map(tuple, pts))
     
     a = min(points)
     b = max(points)
@@ -83,7 +81,7 @@ def test_quickhull(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    P1_distinct = sorted(set(map(tuple, P1)))
+    P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
                 hull, dt = test_quickhull(P1_distinct[:n])
                 print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")

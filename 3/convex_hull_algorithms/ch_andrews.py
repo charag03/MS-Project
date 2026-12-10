@@ -9,12 +9,12 @@ def build_P1(df) -> np.ndarray:
 def cross(a, b, c):
     return (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0])
 
-def andrews_algorithm(pts):
-    n = len(pts)
+def andrews_algorithm(points):
+    n = len(points)
     if n < 3:
         return []
-    
-    points = list(map(tuple, pts))
+
+    points = sorted(points)
 
     lower_hull = []
     upper_hull = []
@@ -40,7 +40,7 @@ def test_andrews_algorithm(points):
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
-    P1_distinct = sorted(set(map(tuple, P1)))
+    P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
         hull, dt = test_andrews_algorithm(P1_distinct[:n])
         print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
