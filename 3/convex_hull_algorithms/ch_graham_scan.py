@@ -2,7 +2,8 @@ import numpy as np
 import preprocess
 import time
 import math
-from functools import cmp_to_key
+import gc
+import tracemalloc
 
 def build_P1(df) -> np.ndarray: 
     return df[["trip_duration", "passenger_count"]].to_numpy(dtype=np.float64)
@@ -10,23 +11,38 @@ def build_P1(df) -> np.ndarray:
 def orientation(p0, p1, p2):
     return (p0[0]*(p1[1]-p2[1])) + (p1[0]*(p2[1]-p0[1])) + (p2[0]*(p0[1]-p1[1])) #returns positive if the orientation of (p0, p1, p2) is counter-clockwise, negative if clockwise and 0 if collinear
 
+def cross(a, b, c):
+    return (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0])
+
+def distSq(a, b):
+    return (a[0]-b[0])**2 + (a[1]-b[1])**2
+
 def graham_scan(points):
     n = len(points) 
     if n < 3:
         return []
     
     p0 = min(points, key=lambda p: (p[1], p[0]))  #p0 is the (leftmost) point with the lowest y-coordinate
+    rest = [p for p in points if p!= p0]    #create a list of the points -p0
+    rest.sort(key=lambda p: math.atan2(p[1] - p0[1], p[0] - p0[0])) #sort the rest of the points by polar angle with p0
+    fixed = []  #list for tie repair, ordering the points with the same polar angle nearest-first (so as to keep the farthest after the pops)  
+    i = 0
+    while i < len(rest):
+        j = i
+        while j + 1 < len(rest) and cross(p0, rest[i], rest[j+1]) == 0:
+            j += 1
+        run = rest[i:j + 1]
+        if j > i:
+            run.sort(key=lambda p: distSq(p0, p))
+        fixed.extend(run)
+        i = j + 1
 
-    p0x, p0y = p0
-    #sort the points by ascending polar angle with p0
-    points_sorted = sorted(points, key = lambda p: (math.atan2(p[1] - p0y, p[0] - p0x), (p[0] - p0x)**2 + (p[1] -p0y)** 2),)
-
-    stack = [points_sorted[0], points_sorted[1]]
-    for i in range(2, n):
-        while len(stack) > 1 and orientation(stack[-2], stack[-1], points_sorted[i]) <= 0:
+    stack = [p0, fixed[0]]
+    for q in fixed[1:]:
+        while len(stack) > 1 and orientation(stack[-2], stack[-1], q) <= 0:
             stack.pop() #pop the last point from the stack if we turn clockwise to reach it
-        stack.append(points_sorted[i])
-
+        stack.append(q)
+        
     if len(stack) < 3:
         return []
 
@@ -35,13 +51,24 @@ def graham_scan(points):
 def test_graham_scan(points):
     t0 = time.perf_counter()
     hull = graham_scan(points)
-    t1 = time.perf_counter()
-    return hull, t1 -t0
+    dt = time.perf_counter() - t0
+    
+    gc.collect()
+    gc.disable()
+    tracemalloc.start()
+    base = tracemalloc.get_traced_memory()[0]
+    hull2 = graham_scan(points)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    gc.enable()
+    aux = peak - base
+
+    return hull, dt, aux
             
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
     P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
-            hull, dt = test_graham_scan(P1_distinct[:n])
-            print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
+            hull, dt, aux = test_graham_scan(P1_distinct[:n])
+            print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e} \taux/n = {aux/n:.2f}B")

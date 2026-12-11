@@ -2,6 +2,8 @@ import numpy as np
 import preprocess
 import time
 import math
+import gc
+import tracemalloc
 
 def build_P1(df) -> np.ndarray: 
     return df[["trip_duration", "passenger_count"]].to_numpy(dtype=np.float64)
@@ -34,13 +36,24 @@ def andrews_algorithm(points):
 def test_andrews_algorithm(points):
     t0 = time.perf_counter()
     hull = andrews_algorithm(points)
-    t1 = time.perf_counter()
-    return hull, t1 -t0
+    dt = time.perf_counter() - t0
+    
+    gc.collect()
+    gc.disable()
+    tracemalloc.start()
+    base = tracemalloc.get_traced_memory()[0]
+    hull2 = andrews_algorithm(points)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    gc.enable()
+    aux = peak - base
+
+    return hull, dt, aux
 
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
     P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
-        hull, dt = test_andrews_algorithm(P1_distinct[:n])
-        print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e}")
+        hull, dt, aux = test_andrews_algorithm(P1_distinct[:n])
+        print(f"number of points = {n:8d} \tnumber of ch points = {len(hull):3d} \ttime = {dt:10.3f}s \ttime/(n*logn) = {dt/(n*math.log(n)):.3e} \taux/n = {aux/n:.2f}B")

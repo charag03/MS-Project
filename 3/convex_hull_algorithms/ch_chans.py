@@ -2,6 +2,8 @@ import numpy as np
 import preprocess
 import time
 import math
+import gc
+import tracemalloc
 
 def build_P1(df) -> np.ndarray: 
     return df[["trip_duration", "passenger_count"]].to_numpy(dtype=np.float64)
@@ -137,7 +139,7 @@ def chans_algorithm(P):
     if n < 3:
         return []
     p1 = min(pts, key=lambda q: (q[1], q[0]))
-    m = 4
+    m = 2
     while True:
         C = _chan_attempt(pts, p1, min(n, m))
         if C is not None:
@@ -149,15 +151,26 @@ def chans_algorithm(P):
 def test_chans_algorithm(points):
     t0 = time.perf_counter()
     hull = chans_algorithm(points)
-    t1 = time.perf_counter()
-    return hull, t1 -t0
+    dt = time.perf_counter() - t0
+    
+    gc.collect()
+    gc.disable()
+    tracemalloc.start()
+    base = tracemalloc.get_traced_memory()[0]
+    hull2 = chans_algorithm(points)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    gc.enable()
+    aux = peak - base
+
+    return hull, dt, aux
 
 
 if __name__ == "__main__":
     P1 = build_P1(preprocess.df)
     P1_distinct = list(dict.fromkeys(map(tuple, P1)))
     for n in [len(P1_distinct)//10, len(P1_distinct)//5, len(P1_distinct)//2, len(P1_distinct)]:
-        hull, dt = test_chans_algorithm(P1_distinct[:n])
+        hull, dt, aux = test_chans_algorithm(P1_distinct[:n])
         h = len(hull)
         O = n * math.log(h) if h > 1 else n
-        print(f"number of points = {n:8d} \tnumber of ch points = {h:3d} \ttime = {dt:10.3f}s \ttime/(n*logh) = {dt/O:.3e}")
+        print(f"number of points = {n:8d} \tnumber of ch points = {h:3d} \ttime = {dt:10.3f}s \ttime/(n*logh) = {dt/O:.3e} \taux/n = {aux/n:.2f}B")
